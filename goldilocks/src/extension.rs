@@ -35,6 +35,37 @@ impl HasTwoAdicBinomialExtension<2> for Goldilocks {
     }
 }
 
+impl BinomiallyExtendableAlgebra<Self, 3> for Goldilocks {}
+
+impl BinomiallyExtendable<3> for Goldilocks {
+    // Verifiable via:
+    //  ```sage
+    //  p = 2**64 - 2**32 + 1
+    //  F = GF(p)
+    //  R.<z> = PolynomialRing(F)
+    //  assert(R(z^3 - 2).is_irreducible())
+    //  ```
+    const W: Self = Self::new(2);
+
+    // DTH_ROOT = W^((p - 1)/3) = 2^((p - 1)/3) mod p.
+    const DTH_ROOT: Self = Self::new(4294967295);
+
+    // Generator of GF(p^3)* = 5 + x. Verified: passes order checks for
+    // all prime factors of p^3 - 1.
+    const EXT_GENERATOR: [Self; 3] = [Self::new(5), Self::ONE, Self::ZERO];
+}
+
+impl HasTwoAdicBinomialExtension<3> for Goldilocks {
+    // v_2(p^3 - 1) = v_2(p - 1) + v_2(p^2 + p + 1) = 32 + 0 = 32.
+    const EXT_TWO_ADICITY: usize = 32;
+
+    fn ext_two_adic_generator(bits: usize) -> [Self; 3] {
+        assert!(bits <= 32);
+
+        field_to_array(Self::two_adic_generator(bits))
+    }
+}
+
 impl BinomiallyExtendableAlgebra<Self, 5> for Goldilocks {}
 
 impl BinomiallyExtendable<5> for Goldilocks {
@@ -129,6 +160,68 @@ mod test_quadratic_extension {
         &super::PACKED_ONES
     );
     p3_field_testing::test_packed_binomial_extension_division!(F, 2);
+}
+
+#[cfg(test)]
+mod test_cubic_extension {
+
+    use num_bigint::BigUint;
+    use p3_field::extension::BinomialExtensionField;
+    use p3_field::{ExtensionField, PrimeCharacteristicRing};
+    use p3_field_testing::{
+        test_extension_field, test_field, test_packed_extension_field,
+        test_two_adic_extension_field,
+    };
+
+    use crate::Goldilocks;
+
+    type F = Goldilocks;
+    type EF = BinomialExtensionField<F, 3>;
+
+    // There is a redundant representation of zero but we already tested it
+    // when testing the base field.
+    const ZEROS: [EF; 1] = [EF::ZERO];
+    const ONES: [EF; 1] = [EF::ONE];
+
+    // Prime factorization of p^3 - 1 = (p - 1) * (p^2 + p + 1)
+    //                                = 2^32 * 3^2 * 5 * 17 * 257 * 65537
+    //                                        * 937 * 724723
+    //                                        * 167034643597991036904547663171.
+    fn multiplicative_group_prime_factorization() -> [(BigUint, u32); 9] {
+        [
+            (BigUint::from(2u8), 32),
+            (BigUint::from(3u8), 2),
+            (BigUint::from(5u8), 1),
+            (BigUint::from(17u8), 1),
+            (BigUint::from(257u16), 1),
+            (BigUint::from(65537u32), 1),
+            (BigUint::from(937u16), 1),
+            (BigUint::from(724723u32), 1),
+            (BigUint::from(167034643597991036904547663171u128), 1),
+        ]
+    }
+
+    test_field!(
+        super::EF,
+        &super::ZEROS,
+        &super::ONES,
+        &super::multiplicative_group_prime_factorization()
+    );
+
+    test_extension_field!(super::F, super::EF);
+    test_two_adic_extension_field!(super::F, super::EF);
+
+    type Pef = <EF as ExtensionField<F>>::ExtensionPacking;
+    const PACKED_ZEROS: [Pef; 1] = [Pef::ZERO];
+    const PACKED_ONES: [Pef; 1] = [Pef::ONE];
+    test_packed_extension_field!(
+        super::F,
+        super::EF,
+        super::Pef,
+        &super::PACKED_ZEROS,
+        &super::PACKED_ONES
+    );
+    p3_field_testing::test_packed_binomial_extension_division!(F, 3);
 }
 
 #[cfg(test)]
