@@ -68,7 +68,7 @@ clap = { version = "4.5.60", features = ["derive"] }
 criterion = "0.8"
 hashbrown = "0.17.0"
 hex-literal = "1.1.0"
-itertools = { version = "0.14.0", default-features = false, features = ["use_alloc"] }
+itertools = { version = "0.15.0", default-features = false, features = ["use_alloc"] }
 libm = "0.2"
 num-bigint = { version = "0.4.6", default-features = false }
 paste = "1.0.15"
